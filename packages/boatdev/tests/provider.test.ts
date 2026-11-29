@@ -433,3 +433,29 @@ test("a failed command start deletes the env file", async () => {
   ).rejects.toThrow();
   expect([...fake.boxes.get(id)!.files.keys()]).toEqual([]);
 });
+
+test("a malformed create id is destroyed best-effort, then create throws", async () => {
+  const fake = createFakeBoat();
+  const deletes: string[] = [];
+  const p = createBoatdevProvider({
+    apiKey: "boat_test",
+    sleep: async () => {},
+    fetch: async (input, init) => {
+      const url = String(input);
+      if (init?.method === "POST" && url.endsWith("/sandboxes")) {
+        const res = await fake.fetch(input, init);
+        const j = JSON.parse(await res.text());
+        j.sandbox.id = "weird_id";
+        return { status: res.status, text: async () => JSON.stringify(j) };
+      }
+      if (init?.method === "DELETE") {
+        deletes.push(url);
+        return { status: 200, text: async () => JSON.stringify({ ok: true }) };
+      }
+      return fake.fetch(input, init);
+    },
+  });
+  await expect(p.create(base)).rejects.toThrow(/may have leaked/);
+  expect(deletes).toHaveLength(1);
+  expect(deletes[0]).toEndWith("/sandboxes/weird_id");
+});

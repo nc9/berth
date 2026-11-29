@@ -60,8 +60,8 @@ small 0.018, default 0.036, large 0.072, xlarge 0.20. A stopped sandbox has no c
 - **Ingress:** hosted ports and inbound policy exist; the adapter leaves inbound at boat.dev's default and does not verify it is closed. `info.network.ingress` is `true` (the provider can), not "closed".
 - **Shell assumption:** the commands API takes one string; the docs do not say it runs under a POSIX shell. `exec` relies on `sh -c '...' 2>&1`, and on `timeout` for `timeoutSec`.
 - **Idempotent destroy of a running sandbox:** the docs do not say whether `DELETE` needs the sandbox stopped first.
-- **Log page boundaries:** if boat.dev cuts a page inside a multi-byte character, the character arrives as U+FFFD on both sides; the adapter has no raw bytes to repair it. Unchecked live.
-- **Create with a malformed id:** if `POST /sandboxes` succeeds but the returned id does not match the documented `bx_` pattern, `create` throws without destroying anything (the id is not safe to send to `DELETE`), so that sandbox could leak.
+- **Log page boundaries:** boat.dev pages may split a multi-byte character, which then arrives as U+FFFD on both sides of the cut. The adapter passes pages through as received and does not repair it. Unchecked live.
+- **Create with a malformed id:** if `POST /sandboxes` succeeds but the returned id does not match the documented `bx_` pattern, `create` makes one best-effort `DELETE` of the named id (only when it is a plain `[A-Za-z0-9_-]` string of at most 64 characters, so nothing odd reaches the path) and then throws an error saying a sandbox may have leaked. The delete is not awaited to completion or verified, so check the console.
 - **Log lag:** the docs say detached output is copied to history about every 30 s; `logs` reads live status output and has not been checked for lag.
 - **Isolation** (`vm`) comes from the catalog; the docs do not name the hypervisor.
 - No reap conformance suite run: it assumes a long-term `archived` phase boat.dev does not have.

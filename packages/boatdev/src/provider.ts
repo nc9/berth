@@ -406,11 +406,18 @@ export function createBoatdevProvider(
         },
       });
       const id = json?.sandbox?.id as string | undefined;
-      if (!id || !ID.test(id))
+      if (!id || !ID.test(id)) {
+        // The sandbox may exist anyway and cost money: best-effort delete of
+        // whatever the response named, only if it is safe to put in a path.
+        if (typeof id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(id))
+          await req("destroy", "DELETE", `/sandboxes/${id}`, {
+            headers: { "x-ascii-confirm-delete": id },
+          }).catch(() => {});
         throw new ProviderError(
           "boatdev",
-          "create failed: unexpected response",
+          "create failed: unexpected sandbox id in response; a sandbox may have leaked (check the boat.dev console)",
         );
+      }
       // Verify, never assume: ready, and the network policy enforced as asked.
       try {
         const s = await waitFor(id, "create", readyTimeout, (b) => {
