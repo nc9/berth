@@ -86,8 +86,6 @@ export interface BoatdevOptions {
   deleteTimeoutMs?: number;
 }
 
-/** Largest chunk one logs() call returns. */
-export const LOG_PAGE_BYTES = 64 * 1024;
 /** Inline file limit (docs): larger files need the upload-url endpoints, not wired here. */
 export const FILE_MAX_BYTES = 5 * 1024 * 1024;
 const TTL_MAX_SEC = 2_592_000;
@@ -96,17 +94,6 @@ const ID = /^bx_[2-9a-hjkmnp-z]{8}$/;
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 const PID = /^[1-9][0-9]{0,15}$/;
 const MIB_PER_GIB = 1024;
-
-/** Index after the last complete UTF-8 sequence. */
-export function completeUtf8End(bytes: Uint8Array): number {
-  for (let back = 1; back <= Math.min(3, bytes.length); back++) {
-    const b = bytes[bytes.length - back] ?? 0;
-    if ((b & 0xc0) === 0x80) continue;
-    const need = b >= 0xf0 ? 4 : b >= 0xe0 ? 3 : b >= 0xc0 ? 2 : 1;
-    return need > back ? bytes.length - back : bytes.length;
-  }
-  return bytes.length;
-}
 
 /** Single-quotes a string for POSIX sh. */
 export function shellQuote(s: string): string {

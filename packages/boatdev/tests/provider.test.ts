@@ -217,7 +217,7 @@ test("exec status: exited carries the code; unknown exec is NotFound", async () 
   await expect(p.exec.status(id, "../x")).rejects.toBeInstanceOf(NotFoundError);
 });
 
-test("logs pages by byte offset and never split a character", async () => {
+test("logs pages by the server byte offset", async () => {
   const { p } = setup();
   const { id } = await p.create(base);
   const { execId } = await p.exec.start(id, { command: ["echo", "héllo"] });
