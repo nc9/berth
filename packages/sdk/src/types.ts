@@ -55,6 +55,8 @@ export interface SandboxSpec {
   egress: EgressSpec;
   labels: Labels;
   ttlSec?: number;
+  /** Delete the sandbox when it stops (failure mode). Honoured only when `lifecycle.autoDeleteOnStop`. */
+  autoDeleteOnStop?: boolean;
   region?: string;
   /** Names only, never values. */
   envNames?: string[];

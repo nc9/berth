@@ -103,6 +103,60 @@ Logos are trademarks of their owners, included for identification only.
 
 **Storage: plain git, not LFS.** 23 images (14 SVG, 9 PNG) plus the manifest total about 260 KB, the largest file under 512 KB. SVG is text and diffs well. LFS would need `lfs: true` in CI checkout and would break `bun install` from a git dependency and npm packaging for a few hundred KB.
 
+## Cleanup and failure mode
+
+Sandboxes never wait for manual cleanup, and a dead daemon never leaves them running. Each owner (Longshore's server, Turntable's daemon, any tool) cleans up only what it labelled, on its own tick. berth gives it two primitives and keeps the policy out: the owner says what is live, berth carries out the bounded actions.
+
+1. **Label at create** with the owner's label (for example `ls.run`, `turntable.run`, `scurry.pool`).
+2. **`createDefaults(provider, owner, runCapMin)`** returns the failure-mode create parameters: the owner labels, an auto-stop `ttlSec` greater than 0 (never 0, which disables it) at no more than the run cap plus grace (10 min by default), and `autoDeleteOnStop`. `unmet` lists what the provider cannot honour; check it is empty.
+3. **`reap(provider, policy)` on every tick.**
+
+```ts
+import { createDefaults, reap } from "@nc9/berth-sdk";
+
+const owner = { label: "ls.fleet", value: "fleet-1" };
+
+// At create: these keep working when the daemon is dead.
+const d = createDefaults(provider, owner, 120);
+if (d.unmet.length) throw new Error(d.unmet.join("; "));
+await provider.create({
+  source,
+  egress,
+  ...d.spec,
+  labels: { ...d.spec.labels, "ls.run": runId },
+});
+
+// On every tick.
+const report = await reap(provider, {
+  owner, // required; without it reap refuses
+  classify: (sb) =>
+    myRuns.isLive(sb.labels["ls.run"])
+      ? "live"
+      : myRuns.knows(sb.labels["ls.run"])
+        ? "terminal"
+        : "unknown",
+  runCapMin: 120, // maxStartedMin defaults to runCapMin + 10; or set maxStartedMin
+  dryRun: false, // the default is true: report only
+});
+```
+
+- **Scope:** only sandboxes carrying exactly `owner.label = owner.value` are touched. Other owners and unlabelled sandboxes never are.
+- **Classes** (each adapter maps its own states onto neutral phases; a state it cannot place is `unknown` and is never acted on):
+
+  | Class                | When                                                                                    | Action             |
+  | -------------------- | --------------------------------------------------------------------------------------- | ------------------ |
+  | `error`              | provider reports an error state                                                         | `delete`           |
+  | `stuck_transitional` | starting, stopping, archiving, restoring or building past `transitionalTimeoutMin` (30) | `delete`           |
+  | `overrun`            | started past `maxStartedMin` while `classify` says `live`                               | `stop_then_delete` |
+  | `owner_terminal`     | `classify` says `terminal`                                                              | `stop_then_delete` |
+  | `orphan`             | `classify` says `unknown`                                                               | `stop_then_delete` |
+  | `archived_expired`   | archived longer than `archivedRetentionMin` (0: delete)                                 | `delete`           |
+
+- **Report:** counts and vCPU per class, plus ids and names (never env, secrets or labels), and a result per sandbox. It executes only when `dryRun` is false.
+- **Bounded and re-checked:** at most `maxActions` (25) per call; the rest wait for the next tick. Each action re-reads the sandbox with a fresh `get()` and is skipped if it vanished, was relabelled, changed phase or no longer falls in the same class.
+- **`classify` failures keep the sandbox:** a throw or an invalid answer is never treated as `unknown`.
+- **Adapters:** a provider takes part by exposing `lifecycle` (`list`, `get`, `stop`, `delete`, `autoDeleteOnStop`). The Daytona adapter (`@nc9/berth-daytona`) and the conformance fake do; `runReapConformance` in `@nc9/berth-conformance` checks any adapter.
+
 ## Data rules
 
 - Every price rate carries `verifiedAt`, a `sourceUrl` (https) and, where the vendor states one, the raw value and unit (`raw`) so conversions can be audited.

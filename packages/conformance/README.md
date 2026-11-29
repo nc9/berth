@@ -61,3 +61,7 @@ List the mock file in `tests.txt`.
 ## The fake
 
 `createFakeProvider({ info?, logPageSize? })` (`src/fake.ts`) is an in-memory `Provider`. Its `info` is configurable, and `pause` / `snapshot` methods exist exactly when those flags are `true`, so the optional paths are exercised both ways. Its exec model understands `echo` and `false`; any other command exits 0 with no output. `packages/conformance/tests/` runs the suite against it with pause and snapshot on and off.
+
+## Reap
+
+`runReapConformance(name, makeHarness)` checks `reap` and `createDefaults` for an adapter that exposes `lifecycle`: label isolation, each class, a state change between list and get, dry-run, bounds and report contents. The harness seeds sandboxes in any phase (`createFakeProvider` + `fakeControl` for the fake; a mock transport for Daytona). No test calls a real provider.
