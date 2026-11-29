@@ -523,8 +523,6 @@ export function createBoatdevProvider(
                 ...(o.timeoutSec !== undefined && { timeoutSec: o.timeoutSec }),
               }),
               detached: true,
-              // The API default is 30 s; whether detached commands are exempt is undocumented.
-              timeoutSeconds: 600,
             },
           }));
         } catch (err) {
@@ -578,18 +576,14 @@ export function createBoatdevProvider(
         const bytes = new TextEncoder().encode(
           typeof json?.stdout === "string" ? json.stdout : "",
         );
-        const page = bytes.subarray(0, LOG_PAGE_BYTES);
-        const whole = page.length === bytes.length;
-        const used = whole ? bytes.length : completeUtf8End(page);
-        // The server's offsets are authoritative: it may have replaced the log
-        // (stdoutOffset differs from the request) or cut mid-character.
+        // The server paginates and its offsets are authoritative: it may have
+        // replaced the log (stdoutOffset differs from the request).
         const int = (v: unknown) =>
           Number.isInteger(v) && (v as number) >= 0 ? (v as number) : undefined;
         const base = int(json?.stdoutOffset) ?? start;
-        const next = whole ? int(json?.stdoutNextOffset) : undefined;
         return {
-          data: new TextDecoder().decode(page.subarray(0, used)),
-          nextOffset: next ?? base + used,
+          data: typeof json?.stdout === "string" ? json.stdout : "",
+          nextOffset: int(json?.stdoutNextOffset) ?? base + bytes.length,
         };
       },
     },

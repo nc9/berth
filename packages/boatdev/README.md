@@ -54,7 +54,7 @@ small 0.018, default 0.036, large 0.072, xlarge 0.20. A stopped sandbox has no c
 ## Known gaps
 
 - **Unverified live.** Nothing here has run against a real account.
-- **Exec limits:** the commands API defaults `timeoutSeconds` to 30 (max 600). The adapter sends 600; whether detached commands are exempt is undocumented, so execs over 10 minutes are unsupported. `cwd` is applied with `cd` inside the shell string, since the API takes only a relative directory.
+- **Exec limits:** detached commands have no server-side time limit per the boat.dev docs (`timeoutSeconds` applies to synchronous commands only), so the adapter does not send it; `timeoutSec` is enforced with `timeout` inside the shell. `cwd` is applied with `cd` inside the shell string, since the API takes only a relative directory.
 - **Network allow list:** entries open TCP 443 and 80 only (per the docs).
 - **Snapshots:** `info.snapshot` is `false`. Saved snapshots and fork exist in the API, but their save call is not wired, so `snapshot()` does not exist; sandboxes can only be created from a snapshot that already exists. The conformance snapshot test is skipped.
 - **Ingress:** hosted ports and inbound policy exist; the adapter leaves inbound at boat.dev's default and does not verify it is closed. `info.network.ingress` is `true` (the provider can), not "closed".
