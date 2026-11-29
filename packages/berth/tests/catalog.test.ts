@@ -24,7 +24,16 @@ describe("catalog", () => {
       "daytona",
       "modal",
       "e2b",
+      "docker",
     ]);
+  });
+  test("docker is self-hosted with no prices", () => {
+    const d = catalog.getProvider("docker");
+    expect(d?.selfHosted).toBe(true);
+    expect(d?.isolation).toEqual(["container"]);
+    expect(d?.envVars).toEqual(["DOCKER_HOST"]);
+    expect(d?.auth.every((m) => m.fields.every((f) => !f.secret))).toBe(true);
+    expect(catalog.getTypes("docker")).toEqual([]);
   });
   test("lookups", () => {
     expect(c.getProviders().map((p) => p.id)).toEqual(["acme"]);

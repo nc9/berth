@@ -28,6 +28,19 @@ export type ManifestEntry =
       notes?: string[];
     }
   | {
+      /** Files vendored by hand from a named source, not fetched from context.dev. */
+      domain: string;
+      retrievedAt: string;
+      source: "simple-icons" | "vendor";
+      /** Licence of the files (SPDX id or a plain statement). */
+      licence: string;
+      licenceUrl: string;
+      /** Source version, for example the simple-icons release. */
+      version?: string;
+      files: ManifestFile[];
+      notes?: string[];
+    }
+  | {
       domain: string;
       retrievedAt: string;
       source: "context.dev";
@@ -50,8 +63,13 @@ export function validateLogoManifest(m: LogoManifest): string[] {
     const at = `manifest ${id}`;
     if (!e.domain) errs.push(`${at}: domain required`);
     if (!isIso(e.retrievedAt)) errs.push(`${at}: retrievedAt must be ISO`);
-    if (e.source !== "context.dev")
-      errs.push(`${at}: source must be context.dev`);
+    if (!["context.dev", "simple-icons", "vendor"].includes(e.source))
+      errs.push(`${at}: source must be context.dev, simple-icons or vendor`);
+    if (e.source !== "context.dev") {
+      const m = e as { licence?: string; licenceUrl?: string };
+      if (!m.licence) errs.push(`${at}: licence required`);
+      if (!isHttps(m.licenceUrl)) errs.push(`${at}: licenceUrl must be https`);
+    }
     if ("missing" in e) {
       if (e.missing !== true || !e.reason)
         errs.push(`${at}: missing needs a reason`);

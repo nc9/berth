@@ -529,4 +529,24 @@ export const AUTH = {
         "The page does not mention E2B_DOMAIN, so no domain field is recorded.",
     }),
   ],
+  docker: [
+    method({
+      id: "host",
+      kind: "other",
+      label: "Docker host (no credentials)",
+      default: true,
+      docsUrl: "https://docs.docker.com/reference/cli/docker/",
+      fields: [
+        plain(
+          "host",
+          "DOCKER_HOST",
+          "Daemon socket to connect to. A local or self-run Docker host needs no secret.",
+          { required: false, default: "unix:///var/run/docker.sock" },
+        ),
+      ],
+      verified: false,
+      notes:
+        "The CLI page documents DOCKER_HOST (daemon socket to connect to). The default socket path was not stated on the page read, so it is unverified. Remote hosts that need TLS client certificates are not modelled.",
+    }),
+  ],
 } satisfies Record<string, AuthMethod[]>;
