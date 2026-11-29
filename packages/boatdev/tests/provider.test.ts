@@ -373,3 +373,63 @@ test("info declares what boat.dev cannot do", () => {
     "deny-all-except-proxy",
   );
 });
+
+test("buildCommand puts cwd in the shell string, quoted", () => {
+  expect(buildCommand({ argv: ["ls"], cwd: "/tmp/a b" })).toContain(
+    `cd '\\''/tmp/a b'\\'' || exit 1; `,
+  );
+});
+
+test("logs trust the server's offsets over the re-encoded length", async () => {
+  const { fake, p } = setup();
+  const { id } = await p.create(base);
+  const { execId } = await p.exec.start(id, { command: ["echo", "hi"] });
+  const wrap = (extra: Record<string, unknown>) =>
+    createBoatdevProvider({
+      apiKey: "boat_test",
+      sleep: async () => {},
+      fetch: async (input, init) => {
+        const res = await fake.fetch(input, init);
+        if (!String(input).includes("/commands/")) return res;
+        const json = JSON.parse(await res.text()) as Record<string, unknown>;
+        return {
+          status: res.status,
+          text: async () => JSON.stringify({ ...json, ...extra }),
+        };
+      },
+    });
+  const cut = await wrap({ stdout: "a\uFFFD", stdoutNextOffset: 2 }).exec.logs(
+    id,
+    execId,
+    0,
+  );
+  expect(cut.nextOffset).toBe(2);
+  const replaced = await wrap({
+    stdout: "abc",
+    stdoutOffset: 0,
+    stdoutNextOffset: 3,
+  }).exec.logs(id, execId, 100);
+  expect(replaced.nextOffset).toBe(3);
+});
+
+test("a failed command start deletes the env file", async () => {
+  const fake = createFakeBoat();
+  const p = createBoatdevProvider({
+    apiKey: "boat_test",
+    sleep: async () => {},
+    fetch: async (input, init) => {
+      if (init?.method === "POST" && String(input).endsWith("/commands"))
+        return {
+          status: 502,
+          text: async () =>
+            JSON.stringify({ ok: false, code: "boat_direct_failed" }),
+        };
+      return fake.fetch(input, init);
+    },
+  });
+  const { id } = await p.create(base);
+  await expect(
+    p.exec.start(id, { command: ["true"], env: { A: "b" } }),
+  ).rejects.toThrow();
+  expect([...fake.boxes.get(id)!.files.keys()]).toEqual([]);
+});

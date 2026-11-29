@@ -23,7 +23,7 @@ An API key (`boat_...`), sent as `Authorization: Bearer`. **The adapter never re
 
 ## Resource limits
 
-boat.dev has four machine classes, not free-form sizes, so `info.resources` is all `false` (meaning "not free-form"). `create` accepts `vcpu` and/or `memoryMiB` only when one class matches every dimension given; nothing is rounded, anything else throws `UnsupportedError`. Without resources, boat.dev's `default` class is used (or `defaultType`).
+boat.dev has four machine classes, not free-form sizes, so `info.resources` is all `false` (meaning "not free-form"). `create` accepts `vcpu` and/or `memoryMiB` only when one class matches every dimension given; nothing is rounded, anything else throws `UnsupportedError`. Without resources no `type` is sent, so a create from a snapshot takes the snapshot's original size (or `defaultType` when set).
 
 | Class     | vCPU | Memory (MiB) | Notes                               |
 | --------- | ---- | ------------ | ----------------------------------- |
@@ -40,7 +40,7 @@ Memory units are unverified: the docs say "4 GB" and `memoryGB`; berth converts 
 - **egress:** `open` -> `open`; `none` -> `deny`; `allowlist` -> `allow` (domains, `*.` wildcards, IPs and CIDRs in one list; an empty list becomes `deny`). `deny-all-except-proxy` and `proxy-domain-filtered` are unsupported. The policy can be changed on a running sandbox, but the adapter sets it only at create.
 - **describe:** `GET /sandboxes/{id}`. `vcpu`, `memoryMiB`, labels and the outbound policy are read back from boat.dev (`readback.resources` and `readback.egress` are `provider`). The allow list **is** readable. Egress is left out of `describe()` unless boat.dev reports `status: enforced`, so a pending policy (for example on a stopped sandbox) is never presented as confirmed. No region field exists in the API.
 - **exec:** detached (`POST .../commands` with `detached: true`); `execId` is boat.dev's `processId`. `status` maps `running` / `exited` (with `exitCode`); `lost` is `unknown`. `logs` reads stdout by byte offset (`stdoutOffset`), at most 64 KiB per call, never splitting a character. stderr is folded into stdout (`2>&1`) because `logs` is one stream.
-- **env:** the commands API has no env field. Values are written to a `/tmp/.berth-env-*` file through the files API (request body, never argv), sourced, and deleted by the command itself. The file is briefly on disk with default permissions.
+- **env:** the commands API has no env field. Values are written to a `/tmp/.berth-env-*` file through the files API (request body, never argv), sourced, and deleted by the command itself. The file is briefly on disk with default permissions; if the command fails to start, the adapter deletes it.
 - **files:** `PUT`/`GET .../files` with base64. Paths must resolve under `/home/user` or `/tmp`. Files over 5 MiB are refused (the upload-url endpoints are not wired).
 - **labels / list:** native labels; `list` filters with repeatable `label=k=v` and re-checks client-side. `destroyByLabels({})` is refused.
 - **pause / resume:** boat.dev says "there is no pause". `pause` is **stop** (disk kept, memory and processes only usually when resumed within 10 minutes) and waits for `archived`; `resume` waits for ready. `describe().state` is `paused` while stopped.
@@ -54,6 +54,8 @@ small 0.018, default 0.036, large 0.072, xlarge 0.20. A stopped sandbox has no c
 ## Known gaps
 
 - **Unverified live.** Nothing here has run against a real account.
+- **Exec limits:** the commands API defaults `timeoutSeconds` to 30 (max 600). The adapter sends 600; whether detached commands are exempt is undocumented, so execs over 10 minutes are unsupported. `cwd` is applied with `cd` inside the shell string, since the API takes only a relative directory.
+- **Network allow list:** entries open TCP 443 and 80 only (per the docs).
 - **Snapshots:** `info.snapshot` is `false`. Saved snapshots and fork exist in the API, but their save call is not wired, so `snapshot()` does not exist; sandboxes can only be created from a snapshot that already exists. The conformance snapshot test is skipped.
 - **Ingress:** hosted ports and inbound policy exist; the adapter leaves inbound at boat.dev's default and does not verify it is closed. `info.network.ingress` is `true` (the provider can), not "closed".
 - **Shell assumption:** the commands API takes one string; the docs do not say it runs under a POSIX shell. `exec` relies on `sh -c '...' 2>&1`, and on `timeout` for `timeoutSec`.

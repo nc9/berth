@@ -71,7 +71,7 @@ export interface BoatdevOptions {
   baseUrl?: string;
   /** Billing org (`team_...`, name or `personal`), sent as X-Boat-Org. */
   org?: string;
-  /** Machine class when a create names no resources. Default: boat.dev's own (`default`). */
+  /** Machine class when a create names no resources. Default: none sent, so a create from a snapshot takes the snapshot's original size. */
   defaultType?: BoatType;
   /** Test seam. Defaults to the global fetch. */
   fetch?: FetchLike;
@@ -123,6 +123,7 @@ export function shellQuote(s: string): string {
 export function buildCommand(o: {
   argv: string[];
   envFile?: string;
+  cwd?: string;
   timeoutSec?: number;
 }): string {
   const cmd = o.argv.map(shellQuote).join(" ");
@@ -133,7 +134,8 @@ export function buildCommand(o: {
   const env = o.envFile
     ? `set -a; . ${shellQuote(o.envFile)}; set +a; rm -f ${shellQuote(o.envFile)}; `
     : "";
-  return `sh -c ${shellQuote(env + timed)} 2>&1`;
+  const cd = o.cwd !== undefined ? `cd ${shellQuote(o.cwd)} || exit 1; ` : "";
+  return `sh -c ${shellQuote(env + cd + timed)} 2>&1`;
 }
 
 const ms = (iso: unknown) => {
@@ -510,22 +512,29 @@ export function createBoatdevProvider(
             new TextEncoder().encode(text),
           );
         }
-        const { json } = await req(
-          "exec",
-          "POST",
-          `/sandboxes/${id}/commands`,
-          {
+        let json: any;
+        try {
+          ({ json } = await req("exec", "POST", `/sandboxes/${id}/commands`, {
             body: {
               command: buildCommand({
                 argv: o.command,
                 ...(envFile && { envFile }),
+                ...(o.cwd !== undefined && { cwd: o.cwd }),
                 ...(o.timeoutSec !== undefined && { timeoutSec: o.timeoutSec }),
               }),
               detached: true,
-              ...(o.cwd !== undefined && { cwd: o.cwd }),
+              // The API default is 30 s; whether detached commands are exempt is undocumented.
+              timeoutSeconds: 600,
             },
-          },
-        );
+          }));
+        } catch (err) {
+          // The command never started, so it will not remove the env file.
+          if (envFile)
+            await req("cleanup", "DELETE", `/sandboxes/${id}/files`, {
+              query: [["path", envFile]],
+            }).catch(() => {});
+          throw err;
+        }
         const pid = json?.processId;
         if (!Number.isInteger(pid) || pid < 1)
           throw new ProviderError(
@@ -570,11 +579,17 @@ export function createBoatdevProvider(
           typeof json?.stdout === "string" ? json.stdout : "",
         );
         const page = bytes.subarray(0, LOG_PAGE_BYTES);
-        const used =
-          page.length === bytes.length ? bytes.length : completeUtf8End(page);
+        const whole = page.length === bytes.length;
+        const used = whole ? bytes.length : completeUtf8End(page);
+        // The server's offsets are authoritative: it may have replaced the log
+        // (stdoutOffset differs from the request) or cut mid-character.
+        const int = (v: unknown) =>
+          Number.isInteger(v) && (v as number) >= 0 ? (v as number) : undefined;
+        const base = int(json?.stdoutOffset) ?? start;
+        const next = whole ? int(json?.stdoutNextOffset) : undefined;
         return {
           data: new TextDecoder().decode(page.subarray(0, used)),
-          nextOffset: start + used,
+          nextOffset: next ?? base + used,
         };
       },
     },

@@ -242,6 +242,10 @@ export function createFakeBoat(): FakeBoat {
             size: body.content.length,
           });
         }
+        if (init.method === "DELETE") {
+          if (!b.files.delete(p)) return err(404, "not_found");
+          return reply(200, { ok: true, type: "file.deleted" });
+        }
         const f = b.files.get(p);
         if (!f) return err(404, "not_found");
         return reply(200, {
