@@ -210,6 +210,7 @@ const providerMeta = shape<ProviderMeta>({
   sizingMode: req(en(SIZING_MODES)),
   freeTier: req(str),
   status: req(en(STATUS_VALUES)),
+  selfHosted: opt(bool),
   verifiedAt: req(date),
   capabilities: opt(ref("Capabilities")),
   adapter: opt(shape<AdapterLink>({ package: req(str), path: req(str) })),

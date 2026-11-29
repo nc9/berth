@@ -144,6 +144,11 @@ export interface ProviderMeta {
   /** Free-form description of the free tier, or `unverified`. */
   freeTier: string;
   status: Status;
+  /**
+   * True for a host the consumer runs themselves (for example a local Docker
+   * daemon): there is no vendor billing, so the provider carries no prices.
+   */
+  selfHosted?: boolean;
   verifiedAt: string;
   capabilities?: Capabilities;
   /** The adapter package for this provider, when berth has one. */

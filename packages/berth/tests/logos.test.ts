@@ -87,6 +87,33 @@ describe("logo manifest", () => {
     };
     expect(validateLogoManifest(bad).join()).toContain("without a query");
   });
+  test("vendored entries record source and licence", () => {
+    for (const id of ["docker", "daytona"]) {
+      const e = manifest.providers[id];
+      expect(e && !("missing" in e) && e.source !== "context.dev").toBe(true);
+      if (e && "licence" in e) {
+        expect(e.licence.length).toBeGreaterThan(0);
+        expect(e.licenceUrl.startsWith("https://")).toBe(true);
+      }
+    }
+    const docker = manifest.providers.docker;
+    if (!docker || "missing" in docker) throw new Error("docker missing");
+    expect(docker.files.map((f) => f.mode).sort()).toEqual(["dark", "light"]);
+    const bad = structuredClone(manifest);
+    delete (bad.providers.docker as { licence?: string }).licence;
+    expect(validateLogoManifest(bad).join()).toContain("licence required");
+  });
+  test("docker and daytona svgs pass sanitizeSvg unchanged", () => {
+    for (const f of [
+      "docker/icon-light.svg",
+      "docker/icon-dark.svg",
+      "daytona/icon-light.svg",
+      "daytona/icon-dark.svg",
+    ]) {
+      const s = readFileSync(`${logos}/${f}`, "utf8");
+      expect(ok(s)).toBe(s);
+    }
+  });
   test("every catalog provider has files or is listed missing", () => {
     expect(validateProviders(builtInProviders)).toEqual([]);
     for (const p of builtInProviders) {

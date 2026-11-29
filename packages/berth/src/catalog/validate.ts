@@ -218,6 +218,8 @@ export function validateProviders(providers: Provider[]): string[] {
     for (const d of dupes(p.types.map((t) => t.id)))
       errs.push(`provider ${p.meta.id}: duplicate type id "${d}"`);
     for (const t of p.types) errs.push(...validateContainerType(t, p.meta));
+    if (p.meta.selfHosted && p.types.some((t) => t.price))
+      errs.push(`provider ${p.meta.id}: selfHosted providers carry no prices`);
   }
   return errs;
 }

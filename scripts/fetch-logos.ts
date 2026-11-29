@@ -162,6 +162,13 @@ if (import.meta.main) {
   for (const p of [...baseProviders].sort((a, b) =>
     a.meta.id.localeCompare(b.meta.id),
   )) {
+    const held = old.providers[p.meta.id];
+    // Hand-vendored entries (simple-icons, vendor) are not fetched from context.dev.
+    if (held && held.source !== "context.dev") {
+      manifest.providers[p.meta.id] = held;
+      console.log(p.meta.id, `vendored from ${held.source}; kept`);
+      continue;
+    }
     const e = await fetchProvider(p.meta.id, p.meta.website, key).catch(
       (err): ManifestEntry => ({
         domain: new URL(p.meta.website).hostname,

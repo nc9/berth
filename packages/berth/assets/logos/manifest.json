@@ -118,15 +118,51 @@
     },
     "daytona": {
       "domain": "www.daytona.io",
-      "retrievedAt": "2026-11-26T10:13:32.462Z",
-      "source": "context.dev",
+      "retrievedAt": "2026-11-29T00:00:00.000Z",
+      "source": "vendor",
+      "licence": "Daytona brand guidelines (trademark, no open licence; identification use only)",
+      "licenceUrl": "https://www.daytona.io/brand",
       "files": [
         {
-          "path": "packages/berth/assets/logos/daytona/icon-opaque.png",
+          "path": "packages/berth/assets/logos/daytona/icon-light.svg",
           "kind": "icon",
-          "mode": "opaque",
-          "sourceUrl": "https://media.brand.dev/f09a4bda-f563-40a5-a204-8d9328ec1ad6.png"
+          "mode": "light",
+          "sourceUrl": "https://framerusercontent.com/images/k2z1jCEWqymEd7reVoRseEVMFHU.svg"
+        },
+        {
+          "path": "packages/berth/assets/logos/daytona/icon-dark.svg",
+          "kind": "icon",
+          "mode": "dark",
+          "sourceUrl": "https://framerusercontent.com/images/JjrFl7J2k84ANwYg3pD9Hwilc.svg"
         }
+      ],
+      "notes": [
+        "Glyph (512x512) from the brand page https://www.daytona.io/brand: black for light themes, white for dark themes."
+      ]
+    },
+    "docker": {
+      "domain": "www.docker.com",
+      "retrievedAt": "2026-11-29T00:00:00.000Z",
+      "source": "simple-icons",
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://github.com/simple-icons/simple-icons/blob/16.39.0/LICENSE.md",
+      "version": "16.39.0",
+      "files": [
+        {
+          "path": "packages/berth/assets/logos/docker/icon-light.svg",
+          "kind": "icon",
+          "mode": "light",
+          "sourceUrl": "https://raw.githubusercontent.com/simple-icons/simple-icons/16.39.0/icons/docker.svg"
+        },
+        {
+          "path": "packages/berth/assets/logos/docker/icon-dark.svg",
+          "kind": "icon",
+          "mode": "dark",
+          "sourceUrl": "https://raw.githubusercontent.com/simple-icons/simple-icons/16.39.0/icons/docker.svg"
+        }
+      ],
+      "notes": [
+        "Only the fill differs between the two files: #000000 (light) and #FFFFFF (dark). The Docker name and logo are trademarks of Docker, Inc."
       ]
     },
     "e2b": {

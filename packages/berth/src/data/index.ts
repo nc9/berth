@@ -7,6 +7,7 @@ import { boatdev } from "./boatdev.ts";
 import { boxd } from "./boxd.ts";
 import { cloudflare } from "./cloudflare.ts";
 import { daytona } from "./daytona.ts";
+import { docker } from "./docker.ts";
 import { e2b } from "./e2b.ts";
 import { fly } from "./fly.ts";
 import { gcp } from "./gcp.ts";
@@ -34,6 +35,7 @@ export const baseProviders: Provider[] = [
   daytona,
   modal,
   e2b,
+  docker,
 ];
 
 /** Providers with `logo.files` filled in from the generated logo manifest. */
