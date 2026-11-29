@@ -1,0 +1,14 @@
+{
+  "name": "@nc9/berth-daytona",
+  "version": "0.0.0",
+  "description": "Daytona adapter for the berth Provider contract.",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "license": "MIT",
+  "dependencies": {
+    "@nc9/berth-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@nc9/berth-conformance": "workspace:*"
+  }
+}

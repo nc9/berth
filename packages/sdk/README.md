@@ -17,3 +17,7 @@ Policy. Trust tiers, ownership rules, egress mapping and ceilings belong to cons
 Memory is in MiB.
 
 Based on Turntable's provider contract (`packages/provider-sdk`, MIT).
+
+## Reap
+
+`reap(provider, policy)` and `createDefaults(provider, owner, runCapMin)`: owner-scoped, bounded cleanup and failure-mode create parameters. See "Cleanup and failure mode" in the root README.

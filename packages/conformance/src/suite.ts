@@ -118,7 +118,9 @@ export function runConformance(
       async () => {
         const resources = {
           ...(info.resources.vcpu && { vcpu: 1 }),
-          ...(info.resources.memory && { memoryMiB: 512 }),
+          ...(info.resources.memory && {
+            memoryMiB: opts.baseSpec?.resources?.memoryMiB ?? 512,
+          }),
         };
         const labels = { ...suiteLabel, "berth.case": "describe", team: "ci" };
         const handle = await make({ labels, resources });

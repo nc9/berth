@@ -19,6 +19,16 @@
         "@nc9/berth-sdk": "workspace:*",
       },
     },
+    "packages/daytona": {
+      "name": "@nc9/berth-daytona",
+      "version": "0.0.0",
+      "dependencies": {
+        "@nc9/berth-sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@nc9/berth-conformance": "workspace:*",
+      },
+    },
     "packages/e2b": {
       "name": "@nc9/berth-e2b",
       "version": "0.0.0",
@@ -81,6 +91,8 @@
     "@nc9/berth": ["@nc9/berth@workspace:packages/berth"],
 
     "@nc9/berth-conformance": ["@nc9/berth-conformance@workspace:packages/conformance"],
+
+    "@nc9/berth-daytona": ["@nc9/berth-daytona@workspace:packages/daytona"],
 
     "@nc9/berth-e2b": ["@nc9/berth-e2b@workspace:packages/e2b"],
 
