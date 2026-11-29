@@ -17,6 +17,25 @@ describe("validators", () => {
     for (const t of fixture().types)
       expect(validateContainerType(t, meta())).toEqual([]);
   });
+  test("adapter link", () => {
+    const ok = {
+      ...meta(),
+      id: "acme",
+      adapter: { package: "@nc9/berth-acme", path: "packages/acme" },
+    };
+    expect(validateProvider(ok)).toEqual([]);
+    has(
+      validateProvider({ ...ok, adapter: { ...ok.adapter, package: "acme" } }),
+      "adapter.package",
+    );
+    has(
+      validateProvider({
+        ...ok,
+        adapter: { ...ok.adapter, path: "packages/other" },
+      }),
+      "adapter.path",
+    );
+  });
   test("kebab-case ids", () => {
     has(validateProvider({ ...meta(), id: "Acme_X" }), "kebab-case");
     has(validateContainerType({ ...type(), id: "Big One" }), "kebab-case");

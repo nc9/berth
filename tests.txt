@@ -7,6 +7,10 @@ packages/berth/tests/merge.test.ts
 packages/berth/tests/native-providers.test.ts
 packages/berth/tests/native.test.ts
 packages/berth/tests/validate.test.ts
+packages/boatdev/tests/catalog.test.ts
+packages/boatdev/tests/conformance.live.test.ts
+packages/boatdev/tests/conformance.test.ts
+packages/boatdev/tests/provider.test.ts
 packages/conformance/tests/fake.test.ts
 packages/daytona/tests/conformance.test.ts
 packages/daytona/tests/provider.test.ts

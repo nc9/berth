@@ -118,6 +118,14 @@ export interface AuthMethod {
   notes?: string;
 }
 
+/** Where a provider's berth adapter lives. */
+export interface AdapterLink {
+  /** npm package name, e.g. `@nc9/berth-e2b`. */
+  package: string;
+  /** Directory in the berth repo, e.g. `packages/e2b`. */
+  path: string;
+}
+
 export interface ProviderMeta {
   id: string;
   name: string;
@@ -138,6 +146,8 @@ export interface ProviderMeta {
   status: Status;
   verifiedAt: string;
   capabilities?: Capabilities;
+  /** The adapter package for this provider, when berth has one. */
+  adapter?: AdapterLink;
 }
 
 /** A fixed number or an inclusive range. */

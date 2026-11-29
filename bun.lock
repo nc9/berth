@@ -12,6 +12,17 @@
       "name": "@nc9/berth",
       "version": "0.0.0",
     },
+    "packages/boatdev": {
+      "name": "@nc9/berth-boatdev",
+      "version": "0.0.0",
+      "dependencies": {
+        "@nc9/berth-sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@nc9/berth": "workspace:*",
+        "@nc9/berth-conformance": "workspace:*",
+      },
+    },
     "packages/conformance": {
       "name": "@nc9/berth-conformance",
       "version": "0.0.0",
@@ -89,6 +100,8 @@
     "@js-sdsl/ordered-map": ["@js-sdsl/ordered-map@4.4.2", "", {}, "sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw=="],
 
     "@nc9/berth": ["@nc9/berth@workspace:packages/berth"],
+
+    "@nc9/berth-boatdev": ["@nc9/berth-boatdev@workspace:packages/boatdev"],
 
     "@nc9/berth-conformance": ["@nc9/berth-conformance@workspace:packages/conformance"],
 

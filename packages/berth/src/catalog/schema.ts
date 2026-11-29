@@ -20,6 +20,7 @@ import {
   TYPE_KINDS,
 } from "./types.ts";
 import type {
+  AdapterLink,
   AuthField,
   AuthMethod,
   Capabilities,
@@ -211,6 +212,7 @@ const providerMeta = shape<ProviderMeta>({
   status: req(en(STATUS_VALUES)),
   verifiedAt: req(date),
   capabilities: opt(ref("Capabilities")),
+  adapter: opt(shape<AdapterLink>({ package: req(str), path: req(str) })),
 });
 
 const rate = shape<Rate>({

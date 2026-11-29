@@ -87,6 +87,7 @@ export const boatdev: Provider = {
       "7-day free trial, card required, 25 compute hours, 2 concurrent sandboxes (no permanent free tier documented)",
     status: "unverified",
     verifiedAt: READ_AT,
+    adapter: { package: "@nc9/berth-boatdev", path: "packages/boatdev" },
     capabilities: {
       createFrom: ["snapshot"],
       snapshots: { fs: true, memory: false, fork: true },

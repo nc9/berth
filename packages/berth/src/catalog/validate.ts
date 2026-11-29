@@ -144,6 +144,12 @@ export function validateProvider(p: ProviderMeta): string[] {
   if (p.logo?.brandUrl !== undefined && !isHttps(p.logo.brandUrl))
     errs.push(`${at}: logo.brandUrl must be an https URL`);
   if (!isIso(p.verifiedAt)) errs.push(`${at}: verifiedAt must be an ISO date`);
+  if (p.adapter) {
+    if (!/^@nc9\/berth-[a-z0-9-]+$/.test(p.adapter.package))
+      errs.push(`${at}: adapter.package must be @nc9/berth-<provider>`);
+    if (p.adapter.path !== `packages/${p.adapter.package.slice(11)}`)
+      errs.push(`${at}: adapter.path must be packages/<provider>`);
+  }
   errs.push(...validateAuth(p));
   for (const i of p.isolation)
     if (!(ISOLATION_CLASSES as readonly string[]).includes(i))
