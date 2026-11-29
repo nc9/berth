@@ -6,6 +6,7 @@ packages/berth/tests/logos.test.ts
 packages/berth/tests/merge.test.ts
 packages/berth/tests/native-providers.test.ts
 packages/berth/tests/native.test.ts
+packages/berth/tests/snapshot.test.ts
 packages/berth/tests/validate.test.ts
 packages/boatdev/tests/catalog.test.ts
 packages/boatdev/tests/conformance.live.test.ts
