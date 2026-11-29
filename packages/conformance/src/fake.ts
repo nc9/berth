@@ -4,8 +4,10 @@ import {
   UnsupportedError,
   type ExecStartOptions,
   type Labels,
+  type LifecycleSandbox,
   type Provider,
   type ProviderInfo,
+  type ReapPhase,
   type SandboxDescription,
   type SandboxSpec,
   type SandboxState,
@@ -47,8 +49,50 @@ interface FakeSandbox {
   id: string;
   spec: SandboxSpec;
   state: SandboxState;
+  name: string;
+  phase: ReapPhase;
+  vcpu?: number;
+  startedAt?: number;
+  stateChangedAt: number;
   files: Map<string, Uint8Array>;
   execs: Map<string, FakeExec>;
+}
+
+/** Test control over a fake's lifecycle: seed sandboxes in any phase and observe actions. */
+export interface FakeControl {
+  seed(o: {
+    labels: Labels;
+    phase: ReapPhase;
+    name?: string;
+    vcpu?: number;
+    /** Epoch ms. Default: now for started, absent otherwise. */
+    startedAt?: number;
+    /** Epoch ms. Default: now. */
+    stateChangedAt?: number;
+  }): string;
+  set(
+    id: string,
+    patch: Partial<{
+      labels: Labels;
+      phase: ReapPhase;
+      startedAt: number;
+      stateChangedAt: number;
+    }>,
+  ): void;
+  /** Runs at the start of every lifecycle.get(), to change state between list and get. */
+  onGet(fn: ((id: string) => void) | undefined): void;
+  readonly stopped: string[];
+  readonly deleted: string[];
+  has(id: string): boolean;
+}
+
+const controls = new WeakMap<object, FakeControl>();
+
+/** The control handle for a provider made by createFakeProvider. */
+export function fakeControl(provider: Provider): FakeControl {
+  const c = controls.get(provider);
+  if (!c) throw new Error("not a fake provider");
+  return c;
 }
 
 /**
@@ -101,6 +145,13 @@ export function createFakeProvider(options: FakeOptions = {}): Provider {
         id,
         spec: source,
         state: "running",
+        name: id,
+        phase: "started",
+        startedAt: Date.now(),
+        stateChangedAt: Date.now(),
+        ...(spec.resources?.vcpu !== undefined && {
+          vcpu: spec.resources.vcpu,
+        }),
         files: new Map(),
         execs: new Map(),
       });
@@ -169,6 +220,86 @@ export function createFakeProvider(options: FakeOptions = {}): Provider {
       },
     },
   };
+
+  const stopped: string[] = [];
+  const deleted: string[] = [];
+  let getHook: ((id: string) => void) | undefined;
+  const view = (b: FakeSandbox): LifecycleSandbox => ({
+    id: b.id,
+    name: b.name,
+    labels: { ...b.spec.labels },
+    phase: b.phase,
+    rawState: b.phase,
+    ...(b.vcpu !== undefined && { vcpu: b.vcpu }),
+    ...(b.startedAt !== undefined && { startedAt: b.startedAt }),
+    stateChangedAt: b.stateChangedAt,
+  });
+  Object.assign(provider, {
+    lifecycle: {
+      autoDeleteOnStop: true,
+      async list(labels: Labels) {
+        return [...boxes.values()]
+          .filter((b) => matches(b.spec.labels, labels))
+          .map(view);
+      },
+      async get(id: string) {
+        getHook?.(id);
+        const b = boxes.get(id);
+        return b ? view(b) : null;
+      },
+      async stop(id: string) {
+        const b = get(id);
+        stopped.push(id);
+        b.phase = "stopped";
+        b.state = "stopped";
+        b.stateChangedAt = Date.now();
+        if (b.spec.autoDeleteOnStop) boxes.delete(id);
+      },
+      async delete(id: string) {
+        deleted.push(id);
+        boxes.delete(id);
+      },
+    },
+  });
+  controls.set(provider, {
+    seed(o) {
+      const id = `fake-${++seq}`;
+      boxes.set(id, {
+        id,
+        spec: {
+          source: { image: "seed" },
+          egress: { policy: "none" },
+          labels: { ...o.labels },
+        },
+        state: o.phase === "started" ? "running" : "stopped",
+        name: o.name ?? id,
+        phase: o.phase,
+        ...(o.vcpu !== undefined && { vcpu: o.vcpu }),
+        ...((o.startedAt ??
+          (o.phase === "started" ? Date.now() : undefined)) !== undefined && {
+          startedAt: o.startedAt ?? Date.now(),
+        }),
+        stateChangedAt: o.stateChangedAt ?? Date.now(),
+        files: new Map(),
+        execs: new Map(),
+      });
+      return id;
+    },
+    set(id, patch) {
+      const b = get(id);
+      if (patch.labels) b.spec = { ...b.spec, labels: { ...patch.labels } };
+      if (patch.phase) b.phase = patch.phase;
+      if (patch.startedAt !== undefined) b.startedAt = patch.startedAt;
+      if (patch.stateChangedAt !== undefined)
+        b.stateChangedAt = patch.stateChangedAt;
+    },
+    onGet(fn) {
+      getHook = fn;
+    },
+    stopped,
+    deleted,
+    has: (id) => boxes.has(id),
+  } satisfies FakeControl);
 
   if (info.pause) {
     Object.assign(provider, {

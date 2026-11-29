@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { NotFoundError, UnsupportedError } from "@nc9/berth-sdk";
 import { runConformance } from "../src/suite.ts";
-import { createFakeProvider, FAKE_INFO } from "../src/fake.ts";
+import { createFakeProvider, fakeControl, FAKE_INFO } from "../src/fake.ts";
+import { runReapConformance } from "../src/reap-suite.ts";
 
 for (const pause of [false, true]) {
   for (const snapshot of [false, true]) {
@@ -65,4 +66,9 @@ test("fake describe throws NotFoundError for unknown ids", async () => {
   await expect(createFakeProvider().describe("nope")).rejects.toBeInstanceOf(
     NotFoundError,
   );
+});
+
+runReapConformance("fake", () => {
+  const provider = createFakeProvider();
+  return { ...fakeControl(provider), provider };
 });
