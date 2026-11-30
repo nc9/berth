@@ -52,7 +52,7 @@ const meta = (): ProviderMeta => {
 };
 
 const errs = (r: ReturnType<typeof validateAuthInput>) =>
-  r.ok ? [] : r.errors;
+  r.ok ? [] : r.errors.map(({ field, code }) => ({ field, code }));
 
 describe("authForm", () => {
   test("default method when omitted, with fields", () => {
@@ -79,15 +79,14 @@ describe("authForm", () => {
 });
 
 describe("validateAuthInput", () => {
-  const good = { config: { team: "t" }, credentials: { apiKey: SECRET } };
+  const good = { config: { team: "t" }, credentials: { apiKey: "present" } };
   test("ok", () => {
     expect(validateAuthInput(meta(), "key", good)).toEqual({ ok: true });
   });
   test("unknown method refused by name", () => {
-    expect(validateAuthInput(meta(), "nope", good)).toEqual({
-      ok: false,
-      errors: [{ field: "nope", code: "unknown_method" }],
-    });
+    expect(errs(validateAuthInput(meta(), "nope", good))).toEqual([
+      { field: "nope", code: "unknown_method" },
+    ]);
   });
   test("missing required refused by name, empty counts as missing", () => {
     expect(
@@ -100,7 +99,7 @@ describe("validateAuthInput", () => {
       errs(
         validateAuthInput(meta(), "key", {
           config: { team: "" },
-          credentials: { apiKey: SECRET },
+          credentials: { apiKey: "present" },
         }),
       ),
     ).toEqual([{ field: "team", code: "missing_required" }]);
@@ -108,7 +107,7 @@ describe("validateAuthInput", () => {
   test("unknown fields refused by name in either bucket", () => {
     const r = validateAuthInput(meta(), "key", {
       config: { team: "t", bogus: "1" },
-      credentials: { apiKey: SECRET, bogus2: SECRET },
+      credentials: { apiKey: "present", bogus2: "present" },
     });
     expect(errs(r)).toEqual([
       { field: "bogus", code: "unknown_field" },
@@ -127,7 +126,7 @@ describe("validateAuthInput", () => {
   test("non-secret in credentials refused", () => {
     const r = validateAuthInput(meta(), "key", {
       config: { team: "t" },
-      credentials: { apiKey: SECRET, apiUrl: "u" },
+      credentials: { apiKey: "present", apiUrl: "u" },
     });
     expect(errs(r)).toEqual([
       { field: "apiUrl", code: "non_secret_in_credentials" },
@@ -136,7 +135,7 @@ describe("validateAuthInput", () => {
   test("non-string value refused, no throw", () => {
     const r = validateAuthInput(meta(), "key", {
       config: { team: 5 as unknown as string },
-      credentials: { apiKey: SECRET },
+      credentials: { apiKey: "present" },
     });
     expect(errs(r)).toContainEqual({ field: "team", code: "invalid_value" });
   });
@@ -146,14 +145,121 @@ describe("validateAuthInput", () => {
   test("a secret value never appears in any result", () => {
     const cases: Parameters<typeof validateAuthInput>[2][] = [
       { config: { apiKey: SECRET, team: "t" } },
-      { credentials: { apiKey: SECRET, apiUrl: SECRET } },
-      { config: { team: "t" }, credentials: { apiKey: SECRET, extra: SECRET } },
-      { config: { team: "t" }, credentials: { apiKey: SECRET } },
+      { credentials: { apiKey: "present", apiUrl: "present" } },
+      {
+        config: { team: "t" },
+        credentials: { apiKey: "present", extra: SECRET },
+      },
+      { config: { team: "t" }, credentials: { apiKey: "present" } },
     ];
     for (const c of cases) {
       expect(JSON.stringify(validateAuthInput(meta(), "key", c))).not.toContain(
         SECRET,
       );
     }
+  });
+});
+
+describe("validateAuthInput against the catalog", () => {
+  const full = (r: ReturnType<typeof validateAuthInput>) =>
+    r.ok ? [] : r.errors;
+  const codes = (r: ReturnType<typeof validateAuthInput>) =>
+    errs(r).map((e) => `${e.code}: ${e.field}`);
+
+  test("daytona ok", () => {
+    expect(
+      validateAuthInput("daytona", "api-key", {
+        credentials: ["api-key"],
+        config: { target: "us" },
+      }),
+    ).toEqual({ ok: true });
+  });
+  test("daytona nothing is missing_required", () => {
+    expect(codes(validateAuthInput("daytona", "api-key", {}))).toEqual([
+      "missing_required: api-key",
+    ]);
+  });
+  test("daytona unknown credential field", () => {
+    expect(
+      codes(
+        validateAuthInput("daytona", "api-key", {
+          credentials: ["api-key", "bogus"],
+        }),
+      ),
+    ).toEqual(["unknown_field: bogus"]);
+  });
+  test("daytona swapped fields, never echoing the value", () => {
+    const r = validateAuthInput("daytona", "api-key", {
+      credentials: ["target"],
+      config: { "api-key": "x" },
+    });
+    expect(codes(r)).toEqual([
+      "secret_in_config: api-key",
+      "non_secret_in_credentials: target",
+      "missing_required: api-key",
+    ]);
+    for (const e of full(r)) expect(e.message).not.toMatch(/\bx\b/);
+  });
+  test("secret reference in config is invalid, case-insensitive and trimmed", () => {
+    for (const v of ["env://X", "  OP://vault/item  ", "Env://y"]) {
+      const r = validateAuthInput("daytona", "api-key", {
+        credentials: ["api-key"],
+        config: { target: v },
+      });
+      expect(full(r)).toHaveLength(1);
+      expect(full(r)[0]!.code).toBe("invalid_value");
+      expect(full(r)[0]!.message).toContain("must not be a secret reference");
+      expect(JSON.stringify(r)).not.toContain(v.trim());
+    }
+  });
+  test("config value limits", () => {
+    const run = (v: unknown) =>
+      validateAuthInput("daytona", "api-key", {
+        credentials: ["api-key"],
+        config: { target: v as string },
+      });
+    expect(run("a".repeat(300))).toEqual({ ok: true });
+    expect(codes(run("a".repeat(301)))).toEqual(["invalid_value: target"]);
+    expect(codes(run("a\nb"))).toEqual(["invalid_value: target"]);
+    expect(codes(run("a\u007fb"))).toEqual(["invalid_value: target"]);
+    expect(codes(run(5))).toEqual(["invalid_value: target"]);
+  });
+  test("inline secret in credentials is refused without echo", () => {
+    const r = validateAuthInput("daytona", "api-key", {
+      credentials: { "api-key": SECRET },
+    });
+    expect(codes(r)).toEqual([
+      "inline_secret: api-key",
+      "missing_required: api-key",
+    ]);
+    expect(JSON.stringify(r)).not.toContain(SECRET);
+    expect(
+      validateAuthInput("daytona", "api-key", {
+        credentials: { "api-key": "op://v/i" },
+      }),
+    ).toEqual({ ok: true });
+  });
+  test("modal token-pair", () => {
+    expect(
+      validateAuthInput("modal", "token-pair", {
+        credentials: ["token-id", "token-secret"],
+      }),
+    ).toEqual({ ok: true });
+    expect(
+      codes(
+        validateAuthInput("modal", "token-pair", {
+          credentials: ["token-id"],
+          config: { x: "1" },
+        }),
+      ),
+    ).toEqual(["unknown_field: x", "missing_required: token-secret"]);
+  });
+  test("unknown provider and method", () => {
+    expect(codes(validateAuthInput("nope", "api-key", {}))).toEqual([
+      "unknown_provider: nope",
+    ]);
+    const r = validateAuthInput("daytona", "nope", {});
+    expect(codes(r)).toEqual(["unknown_method: nope"]);
+    expect(full(r)[0]!.message).toContain("api-key");
   });
 });
