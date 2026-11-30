@@ -17,6 +17,8 @@ export {
   validateProvider,
   validateProviders,
 } from "./catalog/validate.ts";
+export { logoFor } from "./catalog/logo-for.ts";
+export type { LogoKind, LogoMode } from "./catalog/logo-for.ts";
 export { mergeCatalog } from "./catalog/merge.ts";
 export type { MergeOptions } from "./catalog/merge.ts";
 export {

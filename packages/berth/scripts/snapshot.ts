@@ -5,7 +5,7 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, relative, resolve } from "node:path";
-import { builtInProviders } from "../src/index.ts";
+import { builtInProviders, logoFor } from "../src/index.ts";
 import type { LogoManifest } from "../src/index.ts";
 
 const repo = resolve(import.meta.dir, "../../..");
@@ -90,14 +90,19 @@ export function snapshot(opts: SnapshotOptions) {
   const providers = selected.map((p) => {
     const entries: LogoEntry[] = [];
     const m = manifest.providers[p.meta.id];
-    for (const f of m && "files" in m ? m.files : []) {
-      const base = `${f.kind}-${f.mode}${extname(f.path)}`;
+    const avail = m && "files" in m ? m.files : [];
+    // One logo per mode, chosen by logoFor (exact, png, opaque, other kind).
+    for (const mode of ["light", "dark"] as const) {
+      const path = logoFor(p.meta, mode);
+      const f = path ? avail.find((x) => x.path === path) : undefined;
+      if (!f) continue;
+      const base = `${f.kind}-${mode}${extname(f.path)}`;
       const dest = join(logoDir, p.meta.id, base);
       mkdirSync(dirname(dest), { recursive: true });
       copyFileSync(join(repo, f.path), dest);
       entries.push({
         kind: f.kind,
-        mode: f.mode,
+        mode,
         file: posix(relative(out, dest)),
         source: m!.source,
         sourceUrl: f.sourceUrl,
@@ -110,7 +115,7 @@ export function snapshot(opts: SnapshotOptions) {
         name: `logo${imports.length}`,
         spec,
         id: p.meta.id,
-        key: `${f.kind}-${f.mode}`,
+        key: `${f.kind}-${mode}`,
       });
     }
     entries.sort((a, b) => (a.kind + a.mode).localeCompare(b.kind + b.mode));
