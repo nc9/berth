@@ -59,3 +59,27 @@ describe("snapshot", () => {
     ).toThrow(/nope/);
   });
 });
+
+describe("snapshot logo selection", () => {
+  test("writes at most one logo per mode, chosen through logoFor", () => {
+    const a = tmp();
+    snapshot({ out: a, sha: SHA });
+    const json = JSON.parse(readFileSync(join(a, "catalog.json"), "utf8"));
+    let withLogos = 0;
+    for (const p of json.providers) {
+      const files = p.meta.logo.files as { mode: string }[];
+      const modes = files.map((f) => f.mode);
+      expect(new Set(modes).size).toBe(modes.length);
+      if (files.length > 0) withLogos++;
+    }
+    expect(withLogos).toBeGreaterThan(0);
+  });
+  test("an opaque-only provider gets the opaque file for both modes", () => {
+    const a = tmp();
+    snapshot({ out: a, sha: SHA, providers: ["aws"] });
+    const json = JSON.parse(readFileSync(join(a, "catalog.json"), "utf8"));
+    const files = json.providers[0].meta.logo.files as any[];
+    expect(files.map((f) => f.mode).sort()).toEqual(["dark", "light"]);
+    expect(files.every((f) => f.kind === "icon")).toBe(true);
+  });
+});
