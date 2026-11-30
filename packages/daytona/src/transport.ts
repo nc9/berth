@@ -56,6 +56,13 @@ export interface DaytonaSandbox {
 }
 
 export interface DaytonaTransport {
+  /**
+   * Optional. One read-only call (org limits or usage) that fails when the
+   * credentials are bad. Throw an error with a numeric `status` (the HTTP
+   * status) when there is one. Must honour `signal`. Without it the adapter
+   * has no `checkCredentials`.
+   */
+  readLimits?(signal: AbortSignal): Promise<unknown>;
   create(options: DaytonaCreateOptions): Promise<{ id: string }>;
   get(id: string): Promise<DaytonaSandbox>;
   /** Every sandbox (any state) whose labels contain `labels`. */

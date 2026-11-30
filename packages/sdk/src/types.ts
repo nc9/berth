@@ -185,10 +185,28 @@ export interface ProviderSnapshot {
   snapshot(id: string): Promise<SnapshotRef>;
 }
 
+export type CredentialCheckErrorKind =
+  "auth" | "network" | "quota" | "provider" | "unknown";
+
+/** `message` is redacted: it never carries a credential or a response body. */
+export type CredentialCheckResult =
+  | { ok: true }
+  | { ok: false; error: CredentialCheckErrorKind; message: string };
+
+/** Default bound for `checkCredentials`, in ms. */
+export const CREDENTIAL_CHECK_TIMEOUT_MS = 10_000;
+
 export interface ProviderBase<I extends ProviderInfo = ProviderInfo> {
   readonly info: I;
   healthcheck(): Promise<{ ok: boolean; detail?: string }>;
   diagnose?(): Promise<Record<string, unknown>>;
+  /**
+   * Optional. One cheap read-only call that tells whether the credentials
+   * work; it never creates, modifies or deletes anything, resolves within
+   * about 10 s (`network` on timeout) and never throws. Absent means the
+   * adapter does not support it (not a fake ok).
+   */
+  checkCredentials?(): Promise<CredentialCheckResult>;
   create(spec: SandboxSpec): Promise<SandboxHandle>;
   describe(id: string): Promise<SandboxDescription>;
   /** Idempotent: destroying a missing sandbox succeeds. */
