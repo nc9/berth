@@ -219,6 +219,44 @@ export interface PriceBook {
   includedCreditUsd?: number;
 }
 
+/**
+ * Measured speed and cost for one product, copied from a published benchmark.
+ * Optional, dated, and always cites its source. The numbers describe the
+ * vendor's CI runner product benchmarked on `runnerLabel`, not necessarily the
+ * machine API the type is created through.
+ */
+export interface Benchmarks {
+  source: {
+    /** Benchmark name, e.g. `runnersbench`. */
+    name: string;
+    /** The published data file the numbers come from. */
+    url: string;
+    /** Day the data was read. */
+    retrievedAt: string;
+    /** Days the benchmark ran (earliest and latest `started_at`). */
+    ranFrom: string;
+    ranTo: string;
+  };
+  /** The runner label benchmarked, as the source names it. */
+  runnerLabel: string;
+  arch: Arch;
+  /** Number of repetitions the medians cover. */
+  reps: number;
+  /** Median seconds from job queued to started. */
+  medianQueueSeconds?: number;
+  /** Median seconds of the Redis compile benchmark. */
+  medianRedisBuildSeconds?: number;
+  /**
+   * Median cost of one benchmark job in USD at the vendor's list price, as the
+   * source computes it: `price_per_minute` times the job duration rounded up
+   * to the billing increment.
+   */
+  medianCostPerBuildUsd?: number;
+  medianCacheSaveSeconds?: number;
+  medianCacheRestoreSeconds?: number;
+  notes?: string[];
+}
+
 export interface ContainerType {
   id: string;
   provider: string;
@@ -250,6 +288,8 @@ export interface ContainerType {
   price?: PriceBook;
   /** Per-type override of the provider's capabilities. */
   capabilities?: Capabilities;
+  /** Dated benchmark numbers, when a published benchmark covers this type. */
+  benchmarks?: Benchmarks;
 }
 
 export interface Provider {

@@ -21,6 +21,7 @@ import {
 } from "./types.ts";
 import type {
   AdapterLink,
+  Benchmarks,
   AuthField,
   AuthMethod,
   Capabilities,
@@ -244,6 +245,27 @@ const priceBook = shape<PriceBook>({
   includedCreditUsd: opt(num),
 });
 
+const benchmarks = shape<Benchmarks>({
+  source: req(
+    shape<Benchmarks["source"]>({
+      name: req(str),
+      url: req(https),
+      retrievedAt: req(date),
+      ranFrom: req(date),
+      ranTo: req(date),
+    }),
+  ),
+  runnerLabel: req(str),
+  arch: req(en(ARCH_VALUES)),
+  reps: req(posInt),
+  medianQueueSeconds: opt({ type: "number", minimum: 0 }),
+  medianRedisBuildSeconds: opt(posNum),
+  medianCostPerBuildUsd: opt({ type: "number", minimum: 0 }),
+  medianCacheSaveSeconds: opt({ type: "number", minimum: 0 }),
+  medianCacheRestoreSeconds: opt({ type: "number", minimum: 0 }),
+  notes: opt(list(str)),
+});
+
 const containerType = shape<ContainerType>({
   id: req(kebab),
   provider: req(kebab),
@@ -277,6 +299,7 @@ const containerType = shape<ContainerType>({
   ),
   price: opt(ref("PriceBook")),
   capabilities: opt(ref("Capabilities")),
+  benchmarks: opt(benchmarks),
 });
 
 /** JSON Schema (draft 2020-12) for one provider record. */
