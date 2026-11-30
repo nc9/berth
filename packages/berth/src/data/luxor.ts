@@ -82,6 +82,7 @@ export const luxor: Provider = {
       regions: [],
       notes: [
         `Sizes are free-form (no named presets). Defaults 2 vCPU, 4096 MB, 5 GiB disk (${SESSIONS}); plan maximums 4 vCPU / 8 GB on Starter and 16 vCPU / 64 GB on Team (${PRICING}). Units MB and GB are treated as MiB and GiB (unverified). CPU architecture and regions are not documented.`,
+        "The vcpu and memory minimums (2 vCPU, 4096 MiB) are the documented defaults, not documented lower bounds.",
         "Billed per second for vCPU, memory and disk (5 GiB free); no rounding or minimum is stated. Storage (snapshots, volumes, runner caches) is $0.20 per GiB-month. Egress and creation rates are not documented.",
         "No fixed maximum lifetime. Terminated sandboxes keep their disk 7 days as a disk-only snapshot. Egress rules (allowDomains, allowCidrs, allowOutbound) are fixed at create; 169.254.0.0/16 is always blocked. Stage (GA or beta) is not labelled.",
       ],

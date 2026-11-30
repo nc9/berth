@@ -85,9 +85,30 @@ describe("runnersbench reducer", () => {
     expect(median([4, 1, 2, 3])).toBe(2.5);
   });
 
-  test("cost rounds the job up to the billing increment", () => {
-    expect(jobCostUsd(e(1, 61, 1))).toBeCloseTo(0.02);
-    expect(jobCostUsd(e(1, 60, 1))).toBeCloseTo(0.01);
+  test("cost prices the Redis compile with increment, grace and minimum", () => {
+    // Default increment is 1 s; the job duration is ignored.
+    expect(jobCostUsd(e(1, 999, 60))).toBeCloseTo(0.01);
+    expect(jobCostUsd(e(1, 999, 30.2))).toBeCloseTo((0.01 * 31) / 60);
+    const withBilling = (billing: object) => ({
+      ...e(1, 999, 30),
+      spec: { ...e(1, 1, 1).spec, billing },
+    });
+    expect(jobCostUsd(withBilling({ increment_seconds: 60 }))).toBeCloseTo(
+      0.01,
+    );
+    expect(jobCostUsd(withBilling({ grace_seconds: 10 }))).toBeCloseTo(
+      (0.01 * 20) / 60,
+    );
+    expect(jobCostUsd(withBilling({ minimum_seconds: 120 }))).toBeCloseTo(0.02);
+  });
+
+  test("pricing caveat is carried as a note", () => {
+    const x = e(1, 100, 20);
+    const out = reduce(
+      [{ ...x, spec: { ...x.spec, pricing_caveat: "Needs a plan." } }],
+      "2026-11-30",
+    );
+    expect(out.acme!["acme-4|x64"]!.notes?.[0]).toContain("Needs a plan.");
   });
 
   test("groups by provider, label and arch and leaves missing metrics out", () => {

@@ -247,9 +247,9 @@ export interface Benchmarks {
   /** Median seconds of the Redis compile benchmark. */
   medianRedisBuildSeconds?: number;
   /**
-   * Median cost of one benchmark job in USD at the vendor's list price, as the
-   * source computes it: `price_per_minute` times the job duration rounded up
-   * to the billing increment.
+   * Median cost of one Redis compile build in USD at the vendor list price, as
+   * RunnersBench computes it: compile seconds less the grace period, rounded up
+   * to the billing increment (default 1 s), raised to the minimum.
    */
   medianCostPerBuildUsd?: number;
   medianCacheSaveSeconds?: number;

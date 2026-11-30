@@ -14,7 +14,12 @@ interface Entry {
     label: string;
     arch: string;
     price_per_minute: number | null;
-    billing?: { increment_seconds?: number };
+    billing?: {
+      increment_seconds?: number;
+      minimum_seconds?: number;
+      grace_seconds?: number;
+    };
+    pricing_caveat?: string;
   };
   started_at?: string;
   timing?: { queue_seconds?: number; job_seconds?: number };
@@ -36,13 +41,22 @@ const num = (v: unknown): v is number =>
 const round = (v: number | undefined, d: number) =>
   v === undefined ? undefined : Number(v.toFixed(d));
 
-/** Cost of one job: list price per minute times duration rounded up to the increment. */
+/**
+ * Cost of one Redis compile build, as RunnersBench computes it: the compile
+ * seconds, less the grace period, rounded up to the billing increment
+ * (default 1 s), then raised to the minimum, at the list price per minute.
+ */
 export function jobCostUsd(e: Entry): number | undefined {
   const price = e.spec.price_per_minute;
-  const secs = e.timing?.job_seconds;
+  const secs = e.benchmarks?.compile_redis?.seconds;
   if (!num(price) || !num(secs)) return undefined;
-  const inc = e.spec.billing?.increment_seconds ?? 60;
-  const billed = Math.ceil(secs / inc) * inc;
+  const bl = e.spec.billing;
+  const inc = bl?.increment_seconds ?? 1;
+  const after = Math.max(0, secs - (bl?.grace_seconds ?? 0));
+  const billed = Math.max(
+    Math.ceil(after / inc) * inc,
+    bl?.minimum_seconds ?? 0,
+  );
   return (price * billed) / 60;
 }
 
@@ -90,6 +104,11 @@ export function reduce(
     if (c !== undefined) b.medianCostPerBuildUsd = round(c, 6)!;
     if (cs !== undefined) b.medianCacheSaveSeconds = round(cs, 2)!;
     if (cr !== undefined) b.medianCacheRestoreSeconds = round(cr, 2)!;
+    const cav = es.find((e) => e.spec.pricing_caveat)?.spec.pricing_caveat;
+    if (cav && c !== undefined)
+      b.notes = [
+        `RunnersBench does not rank this cost (not plain pay-as-you-go): ${cav}`,
+      ];
     (out[provider] ??= {})[`${label}|${arch}`] = b;
   }
   return out;

@@ -237,6 +237,8 @@ function validateBenchmarks(l: string, b: Benchmarks, errs: string[]): void {
     if (v !== undefined && !(Number.isFinite(v) && v >= 0))
       errs.push(`${l}.${k} must be a non-negative number`);
   }
+  if (b.medianRedisBuildSeconds === 0)
+    errs.push(`${l}.medianRedisBuildSeconds must be greater than 0`);
 }
 
 /** Validates a whole list: each record plus duplicate provider and type ids. */

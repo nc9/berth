@@ -48,6 +48,7 @@ const types: ContainerType[] = SIZES.map(([id, vcpu, gb, disk, hourly]) => ({
     `Sizes from ${RESOURCES}. Memory and disk are documented as GB without saying GB or GiB; converted as GiB. Unverified unit.`,
     "Price is per running hour for the whole size (vCPU, memory and root disk bundled); the per-vCPU-hour rate is derived. Metering granularity and minimums are not documented. Sizes are fixed: no CPU, memory or disk overrides.",
     "Isolation: each sandbox is its own KVM virtual machine with its own kernel; microVM is the vendor's wording on its security page.",
+    'Metering granularity and minimums are not documented (the docs say only "billed only while running"); granularity "s" is an assumption and the rate is marked unverified.',
     "Stopped root disks are kept free for 30 days. Trial credit covers sizes up to standard.",
   ],
   price: {
@@ -55,16 +56,20 @@ const types: ContainerType[] = SIZES.map(([id, vcpu, gb, disk, hourly]) => ({
     billing: "wall-clock",
     granularity: "s",
     rates: [
-      srate(
-        "vcpu",
-        "per-vcpu-hour",
-        hourly / vcpu,
-        {
-          value: hourly,
-          unit: `USD per running hour (${id}: ${vcpu} vCPU / ${gb} GB / ${disk} GB disk)`,
-        },
-        PRICING,
-      ),
+      {
+        ...srate(
+          "vcpu",
+          "per-vcpu-hour",
+          hourly / vcpu,
+          {
+            value: hourly,
+            unit: `USD per running hour (${id}: ${vcpu} vCPU / ${gb} GB / ${disk} GB disk)`,
+          },
+          PRICING,
+        ),
+        // The docs say only "billed only while running"; rounding is not stated.
+        unverified: true,
+      },
     ],
   },
   ...(id === "large" ? { benchmarks: bench("celesto/celesto-large") } : {}),
