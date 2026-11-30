@@ -36,3 +36,11 @@ export type { SanitizeResult } from "./catalog/svg-sanitize.ts";
 export { validateAuthConfig } from "./auth.ts";
 export { checkAuthConfig, envVarsFromAuth } from "./catalog/auth.ts";
 export type { AuthConfigResult } from "./catalog/auth.ts";
+export { authForm, validateAuthInput } from "./auth-form.ts";
+export type {
+  AuthForm,
+  AuthFormField,
+  AuthInputError,
+  AuthInputErrorCode,
+  AuthInputResult,
+} from "./auth-form.ts";
