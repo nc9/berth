@@ -19,7 +19,7 @@ describe("native providers", () => {
     for (const t of catalog.getTypes())
       for (const r of t.price?.rates ?? []) {
         expect(r.sourceUrl).toStartWith("https://");
-        expect(r.verifiedAt).toBe("2026-11-26");
+        expect(["2026-11-26", "2026-11-30"]).toContain(r.verifiedAt);
         expect(r.raw).toBeDefined();
       }
   });

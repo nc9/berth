@@ -2,6 +2,7 @@ import { envVarsFromAuth } from "../catalog/auth.ts";
 import { AUTH } from "./auth.ts";
 import type { ContainerType, Provider } from "../catalog/types.ts";
 import { READ_AT, rate } from "./helpers.ts";
+import { bench } from "./survey.ts";
 
 const PRICING = "https://docs.boat.dev/pricing.md";
 
@@ -39,6 +40,7 @@ function sizeType(s: (typeof SIZES)[number]): ContainerType {
         ? ["The free trial has no large or xlarge size."]
         : []),
     ],
+    ...(s.id === "default" ? { benchmarks: bench("boat/boat") } : {}),
     price: {
       currency: "USD",
       billing: "wall-clock",

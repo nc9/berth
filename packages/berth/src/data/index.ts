@@ -1,4 +1,5 @@
 import type { Provider } from "../catalog/types.ts";
+import { avrea } from "./avrea.ts";
 import { aws } from "./aws.ts";
 import { azure } from "./azure.ts";
 import { beam } from "./beam.ts";
@@ -11,6 +12,14 @@ import { docker } from "./docker.ts";
 import { e2b } from "./e2b.ts";
 import { fly } from "./fly.ts";
 import { gcp } from "./gcp.ts";
+import { celesto } from "./celesto.ts";
+import { depot } from "./depot.ts";
+import { groundbox } from "./groundbox.ts";
+import { instabox } from "./instabox.ts";
+import { luxor } from "./luxor.ts";
+import { namespace } from "./namespace.ts";
+import { runCloud } from "./run-cloud.ts";
+import { ubicloud } from "./ubicloud.ts";
 import { logoFiles } from "./logo-files.ts";
 import { modal } from "./modal.ts";
 import { morph } from "./morph.ts";
@@ -36,6 +45,15 @@ export const baseProviders: Provider[] = [
   modal,
   e2b,
   docker,
+  avrea,
+  celesto,
+  depot,
+  groundbox,
+  instabox,
+  luxor,
+  namespace,
+  runCloud,
+  ubicloud,
 ];
 
 /** Providers with `logo.files` filled in from the generated logo manifest. */
