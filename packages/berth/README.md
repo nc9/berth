@@ -91,11 +91,27 @@ const mine = createCatalog(mergeCatalog(builtInProviders, remote));
 
 ## Logos
 
-Each provider's `logo.files` points at committed brand images (`packages/berth/assets/logos/<id>/<icon|logo>-<light|dark|opaque>.<svg|png>`) fetched from context.dev by `bun scripts/fetch-logos.ts` (manual, needs `CONTEXT_DEV_API_KEY`, not run in CI). SVGs are sanitized before commit (`sanitizeSvg`); `manifest.json` records the domain, retrieval time and source URL of each file, or `missing: true` with a reason (`opaque` is context.dev's `has_opaque_background` variant, used for both themes; providers with no usable image are `missing`, and aws and daytona need a rerun with an API key to fetch theirs).
+Each provider's `logo.files` points at committed brand images (`packages/berth/assets/logos/<id>/<icon|logo>-<light|dark|opaque>.<svg|png>`) fetched from context.dev by `bun scripts/fetch-logos.ts` (manual, needs `CONTEXT_DEV_API_KEY`, not run in CI). SVGs are sanitized before commit (`sanitizeSvg`); `manifest.json` records the domain, retrieval time and source URL of each file, or `missing: true` with a reason (`opaque` is context.dev's `has_opaque_background` variant, used for both themes; providers with no usable image are `missing`, and aws needs a rerun with an API key to fetch its logo). Entries vendored by hand (docker from simple-icons, CC0-1.0; daytona from its brand page) carry `source`, `licence`, `licenceUrl` and `version` in the manifest, and `fetch-logos.ts` keeps them.
 
 Logos are trademarks of their owners, included for identification only.
 
 **Storage: plain git, not LFS.** 23 images (14 SVG, 9 PNG) plus the manifest total about 260 KB, the largest file under 512 KB. SVG is text and diffs well. LFS would need `lfs: true` in CI checkout and would break `bun install` from a git dependency and npm packaging for a few hundred KB.
+
+## Snapshots for consumers
+
+Longshore and Turntable vendor a catalog snapshot and logos at a pinned berth sha. One command replaces their local scripts:
+
+```sh
+bun packages/berth/scripts/snapshot.ts --out <dir> [--providers modal,e2b] [--logo-dir <path>] [--index <path.ts>]
+```
+
+It reads the checkout only (nothing is fetched) and writes:
+
+- `<dir>/catalog.json`: `berthSha` plus every provider (meta, auth methods, isolation, container types and prices). Keys are sorted and there are no timestamps, so re-running at the same sha gives a zero diff.
+- one logo file per provider, kind and colour mode in `--logo-dir` (default `<dir>/logos`), as `<id>/<kind>-<mode>.<ext>`. Each entry in `meta.logo.files` carries its `file`, `source`, `sourceUrl`, `domain` and `licence`. berth records no licence grant for brand images, so `licence` is `unverified` (trademark of its owner, identification only).
+- a TypeScript index of static logo imports (default `<dir>/logos.ts`, or `--index`), exporting `berthSha` and `logos[id]["<kind>-<mode>"]`.
+
+`--providers` limits output to the named ids; an unknown id exits non-zero and is named in the error. `--sha` overrides `git rev-parse HEAD` (for checkouts without git metadata).
 
 ## Data rules
 

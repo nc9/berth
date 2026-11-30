@@ -45,7 +45,14 @@ export const logoFiles: Record<string, LogoFiles> = {
   },
   daytona: {
     icon: {
-      opaque: "packages/berth/assets/logos/daytona/icon-opaque.png",
+      light: "packages/berth/assets/logos/daytona/icon-light.svg",
+      dark: "packages/berth/assets/logos/daytona/icon-dark.svg",
+    },
+  },
+  docker: {
+    icon: {
+      light: "packages/berth/assets/logos/docker/icon-light.svg",
+      dark: "packages/berth/assets/logos/docker/icon-dark.svg",
     },
   },
   e2b: {
