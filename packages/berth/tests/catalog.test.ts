@@ -25,6 +25,15 @@ describe("catalog", () => {
       "modal",
       "e2b",
       "docker",
+      "avrea",
+      "celesto",
+      "depot",
+      "groundbox",
+      "instabox",
+      "luxor",
+      "namespace",
+      "run-cloud",
+      "ubicloud",
     ]);
   });
   test("docker is self-hosted with no prices", () => {

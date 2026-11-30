@@ -298,6 +298,69 @@
           "sourceUrl": "https://media.brand.dev/fdef54f6-5b55-45e8-bb21-096f0e20a845.png"
         }
       ]
+    },
+    "avrea": {
+      "domain": "avrea.com",
+      "retrievedAt": "2026-11-30T00:00:00.000Z",
+      "source": "context.dev",
+      "missing": true,
+      "reason": "not fetched yet: the logo fetch needs a context.dev key the survey run did not have"
+    },
+    "celesto": {
+      "domain": "celesto.ai",
+      "retrievedAt": "2026-11-30T00:00:00.000Z",
+      "source": "context.dev",
+      "missing": true,
+      "reason": "not fetched yet: the logo fetch needs a context.dev key the survey run did not have"
+    },
+    "depot": {
+      "domain": "depot.dev",
+      "retrievedAt": "2026-11-30T00:00:00.000Z",
+      "source": "context.dev",
+      "missing": true,
+      "reason": "not fetched yet: the logo fetch needs a context.dev key the survey run did not have"
+    },
+    "groundbox": {
+      "domain": "groundbox.dev",
+      "retrievedAt": "2026-11-30T00:00:00.000Z",
+      "source": "context.dev",
+      "missing": true,
+      "reason": "not fetched yet: the logo fetch needs a context.dev key the survey run did not have"
+    },
+    "instabox": {
+      "domain": "instabox.sh",
+      "retrievedAt": "2026-11-30T00:00:00.000Z",
+      "source": "context.dev",
+      "missing": true,
+      "reason": "not fetched yet: the logo fetch needs a context.dev key the survey run did not have"
+    },
+    "luxor": {
+      "domain": "luxor.ai",
+      "retrievedAt": "2026-11-30T00:00:00.000Z",
+      "source": "context.dev",
+      "missing": true,
+      "reason": "not fetched yet: the logo fetch needs a context.dev key the survey run did not have"
+    },
+    "namespace": {
+      "domain": "namespace.so",
+      "retrievedAt": "2026-11-30T00:00:00.000Z",
+      "source": "context.dev",
+      "missing": true,
+      "reason": "not fetched yet: the logo fetch needs a context.dev key the survey run did not have"
+    },
+    "run-cloud": {
+      "domain": "run.cloud",
+      "retrievedAt": "2026-11-30T00:00:00.000Z",
+      "source": "context.dev",
+      "missing": true,
+      "reason": "not fetched yet: the logo fetch needs a context.dev key the survey run did not have"
+    },
+    "ubicloud": {
+      "domain": "ubicloud.com",
+      "retrievedAt": "2026-11-30T00:00:00.000Z",
+      "source": "context.dev",
+      "missing": true,
+      "reason": "not fetched yet: the logo fetch needs a context.dev key the survey run did not have"
     }
   }
 }

@@ -1,5 +1,6 @@
 packages/berth/tests/auth-form.test.ts
 packages/berth/tests/auth.test.ts
+packages/berth/tests/benchmarks.test.ts
 packages/berth/tests/catalog.test.ts
 packages/berth/tests/clouds.test.ts
 packages/berth/tests/cost.test.ts

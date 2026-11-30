@@ -2,6 +2,7 @@ import { AUTH_KINDS, AUTH_STATUS_VALUES } from "./types.ts";
 import { GPU_TYPES } from "./gpus.ts";
 import { ISOLATION_CLASSES, ARCH_VALUES, OS_VALUES } from "./primitives.ts";
 import type {
+  Benchmarks,
   ContainerType,
   NumberOrRange,
   PriceBook,
@@ -189,6 +190,7 @@ export function validateContainerType(
   if (!(ISOLATION_CLASSES as readonly string[]).includes(t.isolation))
     errs.push(`${at}: unknown isolation "${t.isolation}"`);
   if (t.price) validatePrice(`${at}: price`, t.price, errs);
+  if (t.benchmarks) validateBenchmarks(`${at}: benchmarks`, t.benchmarks, errs);
   if (provider) {
     if (t.provider !== provider.id)
       errs.push(`${at}: provider does not match "${provider.id}"`);
@@ -206,6 +208,37 @@ export function validateContainerType(
           );
   }
   return errs;
+}
+
+function validateBenchmarks(l: string, b: Benchmarks, errs: string[]): void {
+  if (!b.source?.name) errs.push(`${l}.source.name is required`);
+  if (!isHttps(b.source?.url))
+    errs.push(`${l}.source.url is required and must be an https URL`);
+  for (const k of ["retrievedAt", "ranFrom", "ranTo"] as const)
+    if (!isIso(b.source?.[k]))
+      errs.push(`${l}.source.${k} must be an ISO date`);
+  if (
+    isIso(b.source?.ranFrom) &&
+    isIso(b.source?.ranTo) &&
+    b.source.ranFrom > b.source.ranTo
+  )
+    errs.push(`${l}.source.ranFrom must not be after ranTo`);
+  if (!b.runnerLabel) errs.push(`${l}.runnerLabel is required`);
+  if (!Number.isInteger(b.reps) || b.reps < 1)
+    errs.push(`${l}.reps must be a positive integer`);
+  for (const k of [
+    "medianQueueSeconds",
+    "medianRedisBuildSeconds",
+    "medianCostPerBuildUsd",
+    "medianCacheSaveSeconds",
+    "medianCacheRestoreSeconds",
+  ] as const) {
+    const v = b[k];
+    if (v !== undefined && !(Number.isFinite(v) && v >= 0))
+      errs.push(`${l}.${k} must be a non-negative number`);
+  }
+  if (b.medianRedisBuildSeconds === 0)
+    errs.push(`${l}.medianRedisBuildSeconds must be greater than 0`);
 }
 
 /** Validates a whole list: each record plus duplicate provider and type ids. */
