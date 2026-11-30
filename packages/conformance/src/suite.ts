@@ -24,7 +24,8 @@ export type ConformanceCategory =
   | "labels"
   | "pause"
   | "snapshot"
-  | "egress";
+  | "egress"
+  | "credentials";
 
 export interface ConformanceOptions {
   /** Categories to skip, e.g. ones the provider declares unsupported. */
@@ -293,6 +294,30 @@ export function runConformance(
         }
       },
       refused !== undefined,
+    );
+
+    // Runs only when the adapter declares checkCredentials.
+    t(
+      "credentials",
+      "checkCredentials returns a typed result, never throws, and changes nothing",
+      async () => {
+        const before = info.list ? await provider.list() : [];
+        const result = await provider.checkCredentials!();
+        if (result.ok) expect(result).toEqual({ ok: true });
+        else {
+          expect(["auth", "network", "quota", "provider", "unknown"]).toContain(
+            result.error,
+          );
+          expect(typeof result.message).toBe("string");
+        }
+        if (info.list) {
+          const after = await provider.list();
+          expect(after.map((s) => s.id).sort()).toEqual(
+            before.map((s) => s.id).sort(),
+          );
+        }
+      },
+      typeof provider.checkCredentials === "function",
     );
 
     // Each test starts clean; the sweep catches anything a failure left behind.

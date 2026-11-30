@@ -138,6 +138,9 @@ export function createMockDaytona(): MockDaytona {
     async writeFile(id, path, data) {
       get(id).files.set(path, data);
     },
+    async readLimits() {
+      return { totalCpuQuota: 10 };
+    },
   };
   return mock;
 }

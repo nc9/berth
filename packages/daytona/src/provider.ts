@@ -3,6 +3,8 @@ import {
   NotFoundError,
   ProviderError,
   UnsupportedError,
+  CREDENTIAL_CHECK_TIMEOUT_MS,
+  type CredentialCheckResult,
   type ExecStatus,
   type Labels,
   type LifecycleSandbox,
@@ -53,6 +55,35 @@ export type DaytonaProvider = Provider<typeof DAYTONA_INFO> & {
 export interface DaytonaOptions {
   /** The consumer's transport. Credentials live in it, never here. */
   transport: DaytonaTransport;
+  /** Bound for checkCredentials, in ms. Default 10000. */
+  checkTimeoutMs?: number;
+}
+
+/** Fixed messages: nothing from the vendor response or error is echoed. */
+const CHECK_FAILURES = {
+  auth: "daytona: credentials rejected",
+  quota: "daytona: rate or quota limit reached",
+  provider: "daytona: provider error",
+  network: "daytona: could not reach the provider in time",
+  unknown: "daytona: credential check failed",
+} as const;
+
+function classify(err: unknown): keyof typeof CHECK_FAILURES {
+  const status = (err as { status?: unknown } | null)?.status;
+  if (typeof status === "number") {
+    if (status === 401 || status === 403) return "auth";
+    if (status === 429) return "quota";
+    if (status >= 500) return "provider";
+    return "unknown";
+  }
+  const name = (err as { name?: unknown } | null)?.name;
+  if (
+    name === "AbortError" ||
+    name === "TimeoutError" ||
+    err instanceof TypeError
+  )
+    return "network";
+  return "unknown";
 }
 
 const EXEC_DIR = "/tmp/.berth/exec";
@@ -172,9 +203,38 @@ export function createDaytonaProvider(
     }
   }
 
+  const checkTimeoutMs = options.checkTimeoutMs ?? CREDENTIAL_CHECK_TIMEOUT_MS;
+  const readLimits = transport.readLimits?.bind(transport);
+  async function checkCredentials(): Promise<CredentialCheckResult> {
+    if (!readLimits)
+      return { ok: false, error: "unknown", message: "unreachable" };
+    const ctl = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<"timeout">((r) => {
+      timer = setTimeout(() => {
+        ctl.abort();
+        r("timeout");
+      }, checkTimeoutMs);
+    });
+    try {
+      const r = await Promise.race([
+        readLimits(ctl.signal).then(() => "ok" as const),
+        timedOut,
+      ]);
+      if (r === "ok") return { ok: true };
+      return { ok: false, error: "network", message: CHECK_FAILURES.network };
+    } catch (err) {
+      const error = ctl.signal.aborted ? "network" : classify(err);
+      return { ok: false, error, message: CHECK_FAILURES[error] };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   const provider = {
     info: DAYTONA_INFO,
     lifecycle,
+    ...(readLimits && { checkCredentials }),
 
     async healthcheck() {
       try {
